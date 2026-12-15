@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Planilha de Escolha de Países</title>
+    <!-- Carregando Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Carregando Fonte Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Carregando Lucide Icons para ícones nítidos -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Cabeçalho Superior (Estilo SaaS / Planilha Moderna) -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <!-- Título e Ícone -->
+                <div class="flex items-center gap-3">
+                    <div class="bg-indigo-600 text-white p-2.5 rounded-xl shadow-sm">
+                        <i data-lucide="table-2" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold text-slate-900 tracking-tight">Planilha de Seleção de Países</h1>
+                        <p class="text-xs sm:text-sm text-slate-500">Selecione entre 200 países/territórios e salve para bloquear a disponibilidade.</p>
+                    </div>
+                </div>
+
+                <!-- Contadores Resumidos e Botão Resetar -->
+                <div class="flex flex-wrap items-center gap-3">
+                    <div class="flex items-center bg-slate-100 rounded-xl p-1 border border-slate-200">
+                        <div class="px-2.5 sm:px-3 py-1.5 text-center border-r border-slate-200">
+                            <span class="block text-[10px] sm:text-[11px] font-medium text-slate-500 uppercase tracking-wider">Total</span>
+                            <span id="stat-total" class="text-sm font-bold text-slate-800">200</span>
+                        </div>
+                        <div class="px-2.5 sm:px-3 py-1.5 text-center border-r border-slate-200">
+                            <span class="block text-[10px] sm:text-[11px] font-medium text-emerald-600 uppercase tracking-wider">Disponíveis</span>
+                            <span id="stat-available" class="text-sm font-bold text-emerald-700">200</span>
+                        </div>
+                        <div class="px-2.5 sm:px-3 py-1.5 text-center border-r border-slate-200">
+                            <span class="block text-[10px] sm:text-[11px] font-medium text-rose-600 uppercase tracking-wider">Indisponíveis</span>
+                            <span id="stat-unavailable" class="text-sm font-bold text-rose-700">0</span>
+                        </div>
+                        <div class="px-2.5 sm:px-3 py-1.5 text-center">
+                            <span class="block text-[10px] sm:text-[11px] font-medium text-indigo-600 uppercase tracking-wider">Selecionados</span>
+                            <span id="stat-selected" class="text-sm font-bold text-indigo-700">0</span>
+                        </div>
+                    </div>
+
+                    <button id="btn-open-reset" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-medium text-slate-600 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 hover:text-rose-600 hover:border-rose-200 transition-colors shadow-2xs cursor-pointer" title="Restaurar todos os países">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                        <span>Resetar Planilha</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-28">
+        
+        <!-- Barra de Ferramentas: Busca e Filtros -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs mb-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            
+            <!-- Campo de Pesquisa -->
+            <div class="relative flex-1 max-w-md">
+                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400"></i>
+                </div>
+                <input type="text" id="search-input" placeholder="Buscar país, código (ex: BR) ou continente..." class="w-full pl-10 pr-9 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all">
+                <button type="button" id="clear-search" class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 cursor-pointer" title="Limpar busca">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Filtros Rápidos de Status e Continente -->
+            <div class="flex flex-wrap items-center gap-3">
+                <div class="flex items-center gap-2">
+                    <label for="continent-filter" class="text-xs font-medium text-slate-500 hidden sm:inline">Continente:</label>
+                    <select id="continent-filter" class="px-3 py-2 text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white cursor-pointer">
+                        <option value="all">Todos os Continentes</option>
+                        <option value="América">América</option>
+                        <option value="Europa">Europa</option>
+                        <option value="Ásia">Ásia</option>
+                        <option value="África">África</option>
+                        <option value="Oceania">Oceania</option>
+                    </select>
+                </div>
+
+                <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200" role="group">
+                    <button type="button" data-filter="all" class="filter-btn active px-3 sm:px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all bg-white text-indigo-600 shadow-2xs cursor-pointer">
+                        Todos (<span id="badge-all">200</span>)
+                    </button>
+                    <button type="button" data-filter="available" class="filter-btn px-3 sm:px-3.5 py-1.5 text-xs font-medium rounded-lg transition-all text-slate-600 hover:text-slate-900 cursor-pointer">
+                        Disponíveis (<span id="badge-available">200</span>)
+                    </button>
+                    <button type="button" data-filter="unavailable" class="filter-btn px-3 sm:px-3.5 py-1.5 text-xs font-medium rounded-lg transition-all text-slate-600 hover:text-slate-900 cursor-pointer">
+                        Indisponíveis (<span id="badge-unavailable">0</span>)
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Container da Planilha com Cabeçalho Fixo (Sticky Header) -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto max-h-[68vh] overflow-y-auto relative">
+                <table class="w-full text-left border-collapse">
+                    <thead class="sticky top-0 z-20 bg-slate-100 shadow-2xs">
+                        <tr class="border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                            <th class="py-3.5 px-4 w-14 text-center border-r border-slate-200/70 bg-slate-100">#</th>
+                            <th class="py-3.5 px-4 w-28 border-r border-slate-200/70 bg-slate-100">Código</th>
+                            <th class="py-3.5 px-4 min-w-[210px] border-r border-slate-200/70 bg-slate-100">País / Território</th>
+                            <th class="py-3.5 px-4 min-w-[155px] border-r border-slate-200/70 bg-slate-100">Continente</th>
+                            <th class="py-3.5 px-4 w-40 border-r border-slate-200/70 bg-slate-100">Status</th>
+                            <th class="py-3.5 px-4 w-36 text-center bg-slate-100">Ação / Seleção</th>
+                        </tr>
+                    </thead>
+                    <tbody id="countries-tbody" class="divide-y divide-slate-200 text-sm">
+                        <!-- As linhas dos 200 países serão renderizadas aqui via JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Estado Vazio (quando a busca/filtro não retorna resultados) -->
+            <div id="empty-state" class="hidden py-16 px-4 text-center">
+                <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-slate-100 text-slate-400 mb-3">
+                    <i data-lucide="search-x" class="w-6 h-6"></i>
+                </div>
+                <h3 class="text-base font-semibold text-slate-900">Nenhum país encontrado</h3>
+                <p class="text-sm text-slate-500 mt-1 max-w-sm mx-auto">Não encontramos nenhum país correspondente ao filtro ou termo pesquisado.</p>
+                <button id="btn-clear-filters" type="button" class="mt-4 inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-indigo-600 bg-indigo-50 rounded-xl hover:bg-indigo-100 transition-colors cursor-pointer">
+                    Limpar filtros
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Barra Flutuante de Seleção e Salvamento -->
+    <div id="selection-bar" class="fixed bottom-0 inset-x-0 z-40 transform translate-y-full transition-transform duration-300 ease-out pointer-events-none">
+        <div class="max-w-4xl mx-auto px-4 pb-5">
+            <div class="bg-slate-900 text-white rounded-2xl shadow-xl border border-slate-700/80 p-4 flex flex-col sm:flex-row items-center justify-between gap-4 pointer-events-auto">
+                <div class="flex items-center gap-3">
+                    <div class="flex items-center justify-center w-9 h-9 rounded-xl bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 font-bold text-sm" id="selected-count-badge">
+                        0
+                    </div>
+                    <div>
+                        <p class="text-sm font-semibold text-white" id="selection-text">1 país selecionado</p>
+                        <p class="text-xs text-slate-400 truncate max-w-xs sm:max-w-md" id="selection-preview">Clique em salvar para confirmar e torná-lo indisponível.</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2.5 w-full sm:w-auto justify-end">
+                    <button id="btn-cancel-selection" type="button" class="px-3.5 py-2.5 text-xs font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-xl transition-colors cursor-pointer">
+                        Limpar Seleção
+                    </button>
+                    <button id="btn-save-selection" type="button" class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 rounded-xl shadow-md shadow-indigo-950/50 transition-all cursor-pointer">
+                        <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                        <span>Confirmar e Salvar</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Confirmação para Resetar a Planilha -->
+    <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs transition-opacity">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 transform transition-all">
+            <div class="flex items-start gap-4">
+                <div class="flex-shrink-0 w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </div>
+                <div class="flex-1">
+                    <h3 class="text-base font-bold text-slate-900">Resetar toda a planilha?</h3>
+                    <p class="text-sm text-slate-500 mt-1.5">
+                        Esta ação irá restaurar todos os <strong>200 países</strong> para o status <span class="text-emerald-600 font-semibold">Disponível</span> e limpará suas escolhas salvas anteriormente.
+                    </p>
+                </div>
+            </div>
+            <div class="mt-6 flex items-center justify-end gap-3">
+                <button id="btn-cancel-reset" type="button" class="px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors cursor-pointer">
+                    Cancelar
+                </button>
+                <button id="btn-confirm-reset" type="button" class="px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl shadow-xs transition-colors cursor-pointer">
+                    Sim, Resetar Planilha
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notificação Toast -->
+    <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        /**
+         * Banco de dados com exatamente 200 países e territórios reais:
+         * 193 estados-membros da ONU + 7 territórios/estados amplamente reconhecidos
+         * (Vaticano, Palestina, Taiwan, Kosovo, Porto Rico, Groenlândia e Hong Kong).
+         */
+        const INITIAL_COUNTRIES = [
+            { id: 1, code: 'AF', flag: '🇦🇫', name: 'Afeganistão', continent: 'Ásia' },
+            { id: 2, code: 'ZA', flag: '🇿🇦', name: 'África do Sul', continent: 'África' },
+            { id: 3, code: 'AL', flag: '🇦🇱', name: 'Albânia', continent: 'Europa' },
+            { id: 4, code: 'DE', flag: '🇩🇪', name: 'Alemanha', continent: 'Europa' },
+            { id: 5, code: 'AD', flag: '🇦🇩', name: 'Andorra', continent: 'Europa' },
+            { id: 6, code: 'AO', flag: '🇦🇴', name: 'Angola', continent: 'África' },
+            { id: 7, code: 'AG', flag: '🇦🇬', name: 'Antígua e Barbuda', continent: 'América Central' },
+            { id: 8, code: 'SA', flag: '🇸🇦', name: 'Arábia Saudita', continent: 'Ásia' },
+            { id: 9, code: 'DZ', flag: '🇩🇿', name: 'Argélia', continent: 'África' },
+            { id: 10, code: 'AR', flag: '🇦🇷', name: 'Argentina', continent: 'América do Sul' },
+            { id: 11, code: 'AM', flag: '🇦🇲', name: 'Armênia', continent: 'Ásia' },
+            { id: 12, code: 'AU', flag: '🇦🇺', name: 'Austrália', continent: 'Oceania' },
+            { id: 13, code: 'AT', flag: '🇦🇹', name: 'Áustria', continent: 'Europa' },
+            { id: 14, code: 'AZ', flag: '🇦🇿', name: 'Azerbaijão', continent: 'Ásia' },
+            { id: 15, code: 'BS', flag: '🇧🇸', name: 'Bahamas', continent: 'América Central' },
+            { id: 16, code: 'BD', flag: '🇧🇩', name: 'Bangladesh', continent: 'Ásia' },
+            { id: 17, code: 'BB', flag: '🇧🇧', name: 'Barbados', continent: 'América Central' },
+            { id: 18, code: 'BH', flag: '🇧🇭', name: 'Bahrein', continent: 'Ásia' },
+            { id: 19, code: 'BE', flag: '🇧🇪', name: 'Bélgica', continent: 'Europa' },
+            { id: 20, code: 'BZ', flag: '🇧🇿', name: 'Belize', continent: 'América Central' },
+            { id: 21, code: 'BJ', flag: '🇧🇯', name: 'Benin', continent: 'África' },
+            { id: 22, code: 'BY', flag: '🇧🇾', name: 'Bielorrússia', continent: 'Europa' },
+            { id: 23, code: 'BO', flag: '🇧🇴', name: 'Bolívia', continent: 'América do Sul' },
+            { id: 24, code: 'BA', flag: '🇧🇦', name: 'Bósnia e Herzegovina', continent: 'Europa' },
+            { id: 25, code: 'BW', flag: '🇧🇼', name: 'Botsuana', continent: 'África' },
+            { id: 26, code: 'BR', flag: '🇧🇷', name: 'Brasil', continent: 'América do Sul' },
+            { id: 27, code: 'BN', flag: '🇧🇳', name: 'Brunei', continent: 'Ásia' },
+            { id: 28, code: 'BG', flag: '🇧🇬', name: 'Bulgária', continent: 'Europa' },
+            { id: 29, code: 'BF', flag: '🇧🇫', name: 'Burkina Faso', continent: 'África' },
+            { id: 30, code: 'BI', flag: '🇧🇮', name: 'Burundi', continent: 'África' },
+            { id: 31, code: 'BT', flag: '🇧🇹', name: 'Butão', continent: 'Ásia' },
+            { id: 32, code: 'CV', flag: '🇨🇻', name: 'Cabo Verde', continent: 'África' },
+            { id: 33, code: 'CM', flag: '🇨🇲', name: 'Camarões', continent: 'África' },
+            { id: 34, code: 'KH', flag: '🇰🇭', name: 'Camboja', continent: 'Ásia' },
+            { id: 35, code: 'CA', flag: '🇨🇦', name: 'Canadá', continent: 'América do Norte' },
+            { id: 36, code: 'QA', flag: '🇶🇦', name: 'Catar', continent: 'Ásia' },
+            { id: 37, code: 'KZ', flag: '🇰🇿', name: 'Cazaquistão', continent: 'Ásia' },
+            { id: 38, code: 'TD', flag: '🇹🇩', name: 'Chade', continent: 'África' },
+            { id: 39, code: 'CL', flag: '🇨🇱', name: 'Chile', continent: 'América do Sul' },
+            { id: 40, code: 'CN', flag: '🇨🇳', name: 'China', continent: 'Ásia' },
+            { id: 41, code: 'CY', flag: '🇨🇾', name: 'Chipre', continent: 'Europa' },
+            { id: 42, code: 'CO', flag: '🇨🇴', name: 'Colômbia', continent: 'América do Sul' },
+            { id: 43, code: 'KM', flag: '🇰🇲', name: 'Comores', continent: 'África' },
+            { id: 44, code: 'CG', flag: '🇨🇬', name: 'Congo', continent: 'África' },
+            { id: 45, code: 'KP', flag: '🇰🇵', name: 'Coreia do Norte', continent: 'Ásia' },
+            { id: 46, code: 'KR', flag: '🇰🇷', name: 'Coreia do Sul', continent: 'Ásia' },
+            { id: 47, code: 'CI', flag: '🇨🇮', name: 'Costa do Marfim', continent: 'África' },
+            { id: 48, code: 'CR', flag: '🇨🇷', name: 'Costa Rica', continent: 'América Central' },
+            { id: 49, code: 'HR', flag: '🇭🇷', name: 'Croácia', continent: 'Europa' },
+            { id: 50, code: 'CU', flag: '🇨🇺', name: 'Cuba', continent: 'América Central' },
+            { id: 51, code: 'DK', flag: '🇩🇰', name: 'Dinamarca', continent: 'Europa' },
+            { id: 52, code: 'DJ', flag: '🇩🇯', name: 'Djibuti', continent: 'África' },
+            { id: 53, code: 'DM', flag: '🇩🇲', name: 'Dominica', continent: 'América Central' },
+            { id: 54, code: 'EG', flag: '🇪🇬', name: 'Egito', continent: 'África' },
+            { id: 55, code: 'SV', flag: '🇸🇻', name: 'El Salvador', continent: 'América Central' },
+            { id: 56, code: 'AE', flag: '🇦🇪', name: 'Emirados Árabes Unidos', continent: 'Ásia' },
+            { id: 57, code: 'EC', flag: '🇪🇨', name: 'Equador', continent: 'América do Sul' },
+            { id: 58, code: 'ER', flag: '🇪🇷', name: 'Eritreia', continent: 'África' },
+            { id: 59, code: 'SK', flag: '🇸🇰', name: 'Eslováquia', continent: 'Europa' },
+            { id: 60, code: 'SI', flag: '🇸🇮', name: 'Eslovênia', continent: 'Europa' },
+            { id: 61, code: 'ES', flag: '🇪🇸', name: 'Espanha', continent: 'Europa' },
+            { id: 62, code: 'US', flag: '🇺🇸', name: 'Estados Unidos', continent: 'América do Norte' },
+            { id: 63, code: 'EE', flag: '🇪🇪', name: 'Estônia', continent: 'Europa' },
+            { id: 64, code: 'SZ', flag: '🇸🇿', name: 'Essuatíni', continent: 'África' },
+            { id: 65, code: 'ET', flag: '🇪🇹', name: 'Etiópia', continent: 'África' },
+            { id: 66, code: 'FJ', flag: '🇫🇯', name: 'Fiji', continent: 'Oceania' },
+            { id: 67, code: 'PH', flag: '🇵🇭', name: 'Filipinas', continent: 'Ásia' },
+            { id: 68, code: 'FI', flag: '🇫🇮', name: 'Finlândia', continent: 'Europa' },
+            { id: 69, code: 'FR', flag: '🇫🇷', name: 'França', continent: 'Europa' },
+            { id: 70, code: 'GA', flag: '🇬🇦', name: 'Gabão', continent: 'África' },
+            { id: 71, code: 'GM', flag: '🇬🇲', name: 'Gâmbia', continent: 'África' },
+            { id: 72, code: 'GH', flag: '🇬🇭', name: 'Gana', continent: 'África' },
+            { id: 73, code: 'GE', flag: '🇬🇪', name: 'Geórgia', continent: 'Ásia' },
+            { id: 74, code: 'GD', flag: '🇬🇩', name: 'Granada', continent: 'América Central' },
+            { id: 75, code: 'GR', flag: '🇬🇷', name: 'Grécia', continent: 'Europa' },
+            { id: 76, code: 'GL', flag: '🇬🇱', name: 'Groenlândia', continent: 'América do Norte' },
+            { id: 77, code: 'GT', flag: '🇬🇹', name: 'Guatemala', continent: 'América Central' },
+            { id: 78, code: 'GY', flag: '🇬🇾', name: 'Guiana', continent: 'América do Sul' },
+            { id: 79, code: 'GN', flag: '🇬🇳', name: 'Guiné', continent: 'África' },
+            { id: 80, code: 'GQ', flag: '🇬🇶', name: 'Guiné Equatorial', continent: 'África' },
+            { id: 81, code: 'GW', flag: '🇬🇼', name: 'Guiné-Bissau', continent: 'África' },
+            { id: 82, code: 'HT', flag: '🇭🇹', name: 'Haiti', continent: 'América Central' },
+            { id: 83, code: 'HN', flag: '🇭🇳', name: 'Honduras', continent: 'América Central' },
+            { id: 84, code: 'HK', flag: '🇭🇰', name: 'Hong Kong', continent: 'Ásia' },
+            { id: 85, code: 'HU', flag: '🇭🇺', name: 'Hungria', continent: 'Europa' },
+            { id: 86, code: 'YE', flag: '🇾🇪', name: 'Iêmen', continent: 'Ásia' },
+            { id: 87, code: 'MH', flag: '🇲🇭', name: 'Ilhas Marshall', continent: 'Oceania' },
+            { id: 88, code: 'SB', flag: '🇸🇧', name: 'Ilhas Salomão', continent: 'Oceania' },
+            { id: 89, code: 'IN', flag: '🇮🇳', name: 'Índia', continent: 'Ásia' },
+            { id: 90, code: 'ID', flag: '🇮🇩', name: 'Indonésia', continent: 'Ásia' },
+            { id: 91, code: 'IR', flag: '🇮🇷', name: 'Irã', continent: 'Ásia' },
+            { id: 92, code: 'IQ', flag: '🇮🇶', name: 'Iraque', continent: 'Ásia' },
+            { id: 93, code: 'IE', flag: '🇮🇪', name: 'Irlanda', continent: 'Europa' },
+            { id: 94, code: 'IS', flag: '🇮🇸', name: 'Islândia', continent: 'Europa' },
+            { id: 95, code: 'IL', flag: '🇮🇱', name: 'Israel', continent: 'Ásia' },
+            { id: 96, code: 'IT', flag: '🇮🇹', name: 'Itália', continent: 'Europa' },
+            { id: 97, code: 'JM', flag: '🇯🇲', name: 'Jamaica', continent: 'América Central' },
+            { id: 98, code: 'JP', flag: '🇯🇵', name: 'Japão', continent: 'Ásia' },
+            { id: 99, code: 'JO', flag: '🇯🇴', name: 'Jordânia', continent: 'Ásia' },
+            { id: 100, code: 'KI', flag: '🇰🇮', name: 'Kiribati', continent: 'Oceania' },
+            { id: 101, code: 'XK', flag: '🇽🇰', name: 'Kosovo', continent: 'Europa' },
+            { id: 102, code: 'KW', flag: '🇰🇼', name: 'Kuwait', continent: 'Ásia' },
+            { id: 103, code: 'LA', flag: '🇱🇦', name: 'Laos', continent: 'Ásia' },
+            { id: 104, code: 'LS', flag: '🇱🇸', name: 'Lesoto', continent: 'África' },
+            { id: 105, code: 'LV', flag: '🇱🇻', name: 'Letônia', continent: 'Europa' },
+            { id: 106, code: 'LB', flag: '🇱🇧', name: 'Líbano', continent: 'Ásia' },
+            { id: 107, code: 'LR', flag: '🇱🇷', name: 'Libéria', continent: 'África' },
+            { id: 108, code: 'LY', flag: '🇱🇾', name: 'Líbia', continent: 'África' },
+            { id: 109, code: 'LI', flag: '🇱🇮', name: 'Liechtenstein', continent: 'Europa' },
+            { id: 110, code: 'LT', flag: '🇱🇹', name: 'Lituânia', continent: 'Europa' },
+            { id: 111, code: 'LU', flag: '🇱🇺', name: 'Luxemburgo', continent: 'Europa' },
+            { id: 112, code: 'MK', flag: '🇲🇰', name: 'Macedônia do Norte', continent: 'Europa' },
+            { id: 113, code: 'MG', flag: '🇲🇬', name: 'Madagascar', continent: 'África' },
+            { id: 114, code: 'MY', flag: '🇲🇾', name: 'Malásia', continent: 'Ásia' },
+            { id: 115, code: 'MW', flag: '🇲🇼', name: 'Malaui', continent: 'África' },
+            { id: 116, code: 'MV', flag: '🇲🇻', name: 'Maldivas', continent: 'Ásia' },
+            { id: 117, code: 'ML', flag: '🇲🇱', name: 'Mali', continent: 'África' },
+            { id: 118, code: 'MT', flag: '🇲🇹', name: 'Malta', continent: 'Europa' },
+            { id: 119, code: 'MA', flag: '🇲🇦', name: 'Marrocos', continent: 'África' },
+            { id: 120, code: 'MU', flag: '🇲🇺', name: 'Maurício', continent: 'África' },
+            { id: 121, code: 'MR', flag: '🇲🇷', name: 'Mauritânia', continent: 'África' },
+            { id: 122, code: 'MX', flag: '🇲🇽', name: 'México', continent: 'América do Norte' },
+            { id: 123, code: 'MM', flag: '🇲🇲', name: 'Mianmar', continent: 'Ásia' },
+            { id: 124, code: 'FM', flag: '🇫🇲', name: 'Micronésia', continent: 'Oceania' },
+            { id: 125, code: 'MZ', flag: '🇲🇿', name: 'Moçambique', continent: 'África' },
+            { id: 126, code: 'MD', flag: '🇲🇩', name: 'Moldávia', continent: 'Europa' },
+            { id: 127, code: 'MC', flag: '🇲🇨', name: 'Mônaco', continent: 'Europa' },
+            { id: 128, code: 'MN', flag: '🇲🇳', name: 'Mongólia', continent: 'Ásia' },
+            { id: 129, code: 'ME', flag: '🇲🇪', name: 'Montenegro', continent: 'Europa' },
+            { id: 130, code: 'NA', flag: '🇳🇦', name: 'Namíbia', continent: 'África' },
+            { id: 131, code: 'NR', flag: '🇳🇷', name: 'Nauru', continent: 'Oceania' },
+            { id: 132, code: 'NP', flag: '🇳🇵', name: 'Nepal', continent: 'Ásia' },
+            { id: 133, code: 'NI', flag: '🇳🇮', name: 'Nicarágua', continent: 'América Central' },
+            { id: 134, code: 'NE', flag: '🇳🇪', name: 'Níger', continent: 'África' },
+            { id: 135, code: 'NG', flag: '🇳🇬', name: 'Nigéria', continent: 'África' },
+            { id: 136, code: 'NO', flag: '🇳🇴', name: 'Noruega', continent: 'Europa' },
+            { id: 137, code: 'NZ', flag: '🇳🇿', name: 'Nova Zelândia', continent: 'Oceania' },
+            { id: 138, code: 'OM', flag: '🇴🇲', name: 'Omã', continent: 'Ásia' },
+            { id: 139, code: 'NL', flag: '🇳🇱', name: 'Países Baixos (Holanda)', continent: 'Europa' },
+            { id: 140, code: 'PW', flag: '🇵🇼', name: 'Palau', continent: 'Oceania' },
+            { id: 141, code: 'PS', flag: '🇵🇸', name: 'Palestina', continent: 'Ásia' },
+            { id: 142, code: 'PA', flag: '🇵🇦', name: 'Panamá', continent: 'América Central' },
+            { id: 143, code: 'PG', flag: '🇵🇬', name: 'Papua-Nova Guiné', continent: 'Oceania' },
+            { id: 144, code: 'PK', flag: '🇵🇰', name: 'Paquistão', continent: 'Ásia' },
+            { id: 145, code: 'PY', flag: '🇵🇾', name: 'Paraguai', continent: 'América do Sul' },
+            { id: 146, code: 'PE', flag: '🇵🇪', name: 'Peru', continent: 'América do Sul' },
+            { id: 147, code: 'PL', flag: '🇵🇱', name: 'Polônia', continent: 'Europa' },
+            { id: 148, code: 'PR', flag: '🇵🇷', name: 'Porto Rico', continent: 'América Central' },
+            { id: 149, code: 'PT', flag: '🇵🇹', name: 'Portugal', continent: 'Europa' },
+            { id: 150, code: 'KE', flag: '🇰🇪', name: 'Quênia', continent: 'África' },
+            { id: 151, code: 'KG', flag: '🇰🇬', name: 'Quirguistão', continent: 'Ásia' },
+            { id: 152, code: 'GB', flag: '🇬🇧', name: 'Reino Unido', continent: 'Europa' },
+            { id: 153, code: 'CF', flag: '🇨🇫', name: 'República Centro-Africana', continent: 'África' },
+            { id: 154, code: 'CD', flag: '🇨🇩', name: 'República Democrática do Congo', continent: 'África' },
+            { id: 155, code: 'DO', flag: '🇩🇴', name: 'República Dominicana', continent: 'América Central' },
+            { id: 156, code: 'CZ', flag: '🇨🇿', name: 'República Tcheca', continent: 'Europa' },
+            { id: 157, code: 'RO', flag: '🇷🇴', name: 'Romênia', continent: 'Europa' },
+            { id: 158, code: 'RW', flag: '🇷🇼', name: 'Ruanda', continent: 'África' },
+            { id: 159, code: 'RU', flag: '🇷🇺', name: 'Rússia', continent: 'Europa / Ásia' },
+            { id: 160, code: 'WS', flag: '🇼🇸', name: 'Samoa', continent: 'Oceania' },
+            { id: 161, code: 'SM', flag: '🇸🇲', name: 'San Marino', continent: 'Europa' },
+            { id: 162, code: 'LC', flag: '🇱🇨', name: 'Santa Lúcia', continent: 'América Central' },
+            { id: 163, code: 'KN', flag: '🇰🇳', name: 'São Cristóvão e Névis', continent: 'América Central' },
+            { id: 164, code: 'ST', flag: '🇸🇹', name: 'São Tomé e Príncipe', continent: 'África' },
+            { id: 165, code: 'VC', flag: '🇻🇨', name: 'São Vicente e Granadinas', continent: 'América Central' },
+            { id: 166, code: 'SC', flag: '🇸🇨', name: 'Seicheles', continent: 'África' },
+            { id: 167, code: 'SN', flag: '🇸🇳', name: 'Senegal', continent: 'África' },
+            { id: 168, code: 'SL', flag: '🇸🇱', name: 'Serra Leoa', continent: 'África' },
+            { id: 169, code: 'RS', flag: '🇷🇸', name: 'Sérvia', continent: 'Europa' },
+            { id: 170, code: 'SG', flag: '🇸🇬', name: 'Singapura', continent: 'Ásia' },
+            { id: 171, code: 'SY', flag: '🇸🇾', name: 'Síria', continent: 'Ásia' },
+            { id: 172, code: 'SO', flag: '🇸🇴', name: 'Somália', continent: 'África' },
+            { id: 173, code: 'LK', flag: '🇱🇰', name: 'Sri Lanka', continent: 'Ásia' },
+            { id: 174, code: 'SD', flag: '🇸🇩', name: 'Sudão', continent: 'África' },
+            { id: 175, code: 'SS', flag: '🇸🇸', name: 'Sudão do Sul', continent: 'África' },
+            { id: 176, code: 'SE', flag: '🇸🇪', name: 'Suécia', continent: 'Europa' },
+            { id: 177, code: 'CH', flag: '🇨🇭', name: 'Suíça', continent: 'Europa' },
+            { id: 178, code: 'SR', flag: '🇸🇷', name: 'Suriname', continent: 'América do Sul' },
+            { id: 179, code: 'TH', flag: '🇹🇭', name: 'Tailândia', continent: 'Ásia' },
+            { id: 180, code: 'TW', flag: '🇹🇼', name: 'Taiwan', continent: 'Ásia' },
+            { id: 181, code: 'TJ', flag: '🇹🇯', name: 'Tajiquistão', continent: 'Ásia' },
+            { id: 182, code: 'TZ', flag: '🇹🇿', name: 'Tanzânia', continent: 'África' },
+            { id: 183, code: 'TL', flag: '🇹🇱', name: 'Timor-Leste', continent: 'Ásia' },
+            { id: 184, code: 'TG', flag: '🇹🇬', name: 'Togo', continent: 'África' },
+            { id: 185, code: 'TO', flag: '🇹🇴', name: 'Tonga', continent: 'Oceania' },
+            { id: 186, code: 'TT', flag: '🇹🇹', name: 'Trinidad e Tobago', continent: 'América Central' },
+            { id: 187, code: 'TN', flag: '🇹🇳', name: 'Tunísia', continent: 'África' },
+            { id: 188, code: 'TM', flag: '🇹🇲', name: 'Turcomenistão', continent: 'Ásia' },
+            { id: 189, code: 'TR', flag: '🇹🇷', name: 'Turquia', continent: 'Europa / Ásia' },
+            { id: 190, code: 'TV', flag: '🇹🇻', name: 'Tuvalu', continent: 'Oceania' },
+            { id: 191, code: 'UA', flag: '🇺🇦', name: 'Ucrânia', continent: 'Europa' },
+            { id: 192, code: 'UG', flag: '🇺🇬', name: 'Uganda', continent: 'África' },
+            { id: 193, code: 'UY', flag: '🇺🇾', name: 'Uruguai', continent: 'América do Sul' },
+            { id: 194, code: 'UZ', flag: '🇺🇿', name: 'Uzbequistão', continent: 'Ásia' },
+            { id: 195, code: 'VU', flag: '🇻🇺', name: 'Vanuatu', continent: 'Oceania' },
+            { id: 196, code: 'VA', flag: '🇻🇦', name: 'Vaticano', continent: 'Europa' },
+            { id: 197, code: 'VE', flag: '🇻🇪', name: 'Venezuela', continent: 'América do Sul' },
+            { id: 198, code: 'VN', flag: '🇻🇳', name: 'Vietnã', continent: 'Ásia' },
+            { id: 199, code: 'ZM', flag: '🇿🇲', name: 'Zâmbia', continent: 'África' },
+            { id: 200, code: 'ZW', flag: '🇿🇼', name: 'Zimbábue', continent: 'África' }
+        ];
+
+        // Chave exclusiva para persistência no localStorage da versão de 200 países
+        const STORAGE_KEY = 'planilha_paises_indisponiveis_200_v1';
+
+        // Estado da Aplicação
+        let state = {
+            unavailableIds: new Set(), // IDs dos países já salvos como indisponíveis
+            selectedIds: new Set(),    // IDs dos países selecionados temporariamente antes de salvar
+            searchQuery: '',           // Termo de busca
+            statusFilter: 'all',       // 'all' | 'available' | 'unavailable'
+            continentFilter: 'all'     // 'all' | 'América' | 'Europa' | 'Ásia' | 'África' | 'Oceania'
+        };
+
+        // Elementos DOM principais
+        const tbody = document.getElementById('countries-tbody');
+        const emptyState = document.getElementById('empty-state');
+        const searchInput = document.getElementById('search-input');
+        const clearSearchBtn = document.getElementById('clear-search');
+        const continentFilterSelect = document.getElementById('continent-filter');
+        const filterBtns = document.querySelectorAll('.filter-btn');
+        const selectionBar = document.getElementById('selection-bar');
+        const selectedCountBadge = document.getElementById('selected-count-badge');
+        const selectionText = document.getElementById('selection-text');
+        const selectionPreview = document.getElementById('selection-preview');
+        const resetModal = document.getElementById('reset-modal');
+
+        /**
+         * Carrega os IDs indisponíveis salvos no localStorage
+         */
+        function loadStateFromStorage() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsedIds = JSON.parse(saved);
+                    if (Array.isArray(parsedIds)) {
+                        state.unavailableIds = new Set(parsedIds);
+                    }
+                }
+            } catch (error) {
+                console.error('Erro ao carregar dados do localStorage:', error);
+            }
+        }
+
+        /**
+         * Salva os IDs indisponíveis no localStorage
+         */
+        function saveStateToStorage() {
+            try {
+                const idsArray = Array.from(state.unavailableIds);
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(idsArray));
+            } catch (error) {
+                console.error('Erro ao salvar dados no localStorage:', error);
+                showToast('Não foi possível salvar no armazenamento local do navegador.', 'error');
+            }
+        }
+
+        /**
+         * Normaliza strings para busca insensível a acentos e maiúsculas/minúsculas
+         */
+        function normalizeText(text) {
+            return text
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '');
+        }
+
+        /**
+         * Atualiza os contadores no topo da página e nos botões de filtro
+         */
+        function updateCounters() {
+            const total = INITIAL_COUNTRIES.length;
+            const unavailable = state.unavailableIds.size;
+            const available = total - unavailable;
+            const selected = state.selectedIds.size;
+
+            document.getElementById('stat-total').textContent = total;
+            document.getElementById('stat-available').textContent = available;
+            document.getElementById('stat-unavailable').textContent = unavailable;
+            document.getElementById('stat-selected').textContent = selected;
+
+            document.getElementById('badge-all').textContent = total;
+            document.getElementById('badge-available').textContent = available;
+            document.getElementById('badge-unavailable').textContent = unavailable;
+        }
+
+        /**
+         * Atualiza a barra flutuante inferior de acordo com os itens selecionados
+         */
+        function updateSelectionBar() {
+            const count = state.selectedIds.size;
+
+            if (count > 0) {
+                selectionBar.classList.remove('translate-y-full');
+                selectedCountBadge.textContent = count;
+                selectionText.textContent = count === 1 
+                    ? '1 país selecionado' 
+                    : `${count} países selecionados`;
+
+                // Mostra os nomes dos países selecionados
+                const selectedNames = INITIAL_COUNTRIES
+                    .filter(c => state.selectedIds.has(c.id))
+                    .map(c => c.name);
+                
+                selectionPreview.textContent = selectedNames.join(', ');
+            } else {
+                selectionBar.classList.add('translate-y-full');
+            }
+        }
+
+        /**
+         * Alterna a seleção de um país disponível
+         */
+        function toggleCountrySelection(id) {
+            // Se já estiver indisponível, ignora qualquer tentativa de clique
+            if (state.unavailableIds.has(id)) return;
+
+            if (state.selectedIds.has(id)) {
+                state.selectedIds.delete(id);
+            } else {
+                state.selectedIds.add(id);
+            }
+
+            renderTable();
+            updateCounters();
+            updateSelectionBar();
+        }
+
+        /**
+         * Confirma e salva os países selecionados, tornando-os indisponíveis
+         */
+        function confirmAndSaveSelection() {
+            if (state.selectedIds.size === 0) return;
+
+            const savedCount = state.selectedIds.size;
+            const savedNames = INITIAL_COUNTRIES
+                .filter(c => state.selectedIds.has(c.id))
+                .map(c => c.name);
+
+            // Transfere os selecionados para indisponíveis
+            state.selectedIds.forEach(id => {
+                state.unavailableIds.add(id);
+            });
+
+            // Limpa a seleção temporária e persiste no localStorage
+            state.selectedIds.clear();
+            saveStateToStorage();
+
+            // Atualiza toda a interface
+            updateCounters();
+            updateSelectionBar();
+            renderTable();
+
+            // Exibe feedback visual
+            const message = savedCount === 1
+                ? `"${savedNames[0]}" foi salvo e agora está Indisponível.`
+                : `${savedCount} países foram salvos e agora estão Indisponíveis.`;
+            showToast(message, 'success');
+        }
+
+        /**
+         * Renderiza as linhas da tabela aplicando pesquisa e filtros de status
+         */
+        function renderTable() {
+            const normalizedQuery = normalizeText(state.searchQuery.trim());
+
+            const filteredCountries = INITIAL_COUNTRIES.filter(country => {
+                const isUnavailable = state.unavailableIds.has(country.id);
+
+                // Filtro de status
+                if (state.statusFilter === 'available' && isUnavailable) return false;
+                if (state.statusFilter === 'unavailable' && !isUnavailable) return false;
+
+                // Filtro de continente
+                if (state.continentFilter !== 'all') {
+                    if (!country.continent.includes(state.continentFilter)) return false;
+                }
+
+                // Filtro de texto
+                if (normalizedQuery) {
+                    const matchName = normalizeText(country.name).includes(normalizedQuery);
+                    const matchCode = normalizeText(country.code).includes(normalizedQuery);
+                    const matchContinent = normalizeText(country.continent).includes(normalizedQuery);
+                    const matchId = String(country.id) === normalizedQuery;
+                    return matchName || matchCode || matchContinent || matchId;
+                }
+
+                return true;
+            });
+
+            // Exibe estado vazio se não houver resultados
+            if (filteredCountries.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+
+            // Constrói o HTML das linhas da planilha
+            const rowsHtml = filteredCountries.map(country => {
+                const isUnavailable = state.unavailableIds.has(country.id);
+                const isSelected = state.selectedIds.has(country.id);
+
+                // Classes dinâmicas para o estilo da linha (planilha interativa)
+                let rowClasses = 'transition-colors duration-150 ';
+                if (isUnavailable) {
+                    rowClasses += 'bg-slate-100/70 text-slate-400 cursor-not-allowed select-none';
+                } else if (isSelected) {
+                    rowClasses += 'bg-indigo-50/80 hover:bg-indigo-100/70 cursor-pointer';
+                } else {
+                    rowClasses += 'bg-white hover:bg-slate-50 cursor-pointer';
+                }
+
+                // Badge de Status
+                const statusBadge = isUnavailable
+                    ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-100/80 text-rose-700 border border-rose-200/80">
+                           <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                           Indisponível
+                       </span>`
+                    : `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                           <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                           Disponível
+                       </span>`;
+
+                // Botão / Checkbox de Ação
+                let actionControl = '';
+                if (isUnavailable) {
+                    actionControl = `
+                        <span class="inline-flex items-center gap-1 text-xs font-medium text-slate-400">
+                            <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                            Bloqueado
+                        </span>
+                    `;
+                } else if (isSelected) {
+                    actionControl = `
+                        <button type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white shadow-2xs pointer-events-none">
+                            <i data-lucide="check-square" class="w-3.5 h-3.5"></i>
+                            Selecionado
+                        </button>
+                    `;
+                } else {
+                    actionControl = `
+                        <button type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white text-slate-700 border border-slate-300 group-hover:border-indigo-400 group-hover:text-indigo-600 transition-colors pointer-events-none">
+                            <i data-lucide="square" class="w-3.5 h-3.5 text-slate-400"></i>
+                            Escolher
+                        </button>
+                    `;
+                }
+
+                return `
+                    <tr data-id="${country.id}" class="country-row group ${rowClasses}">
+                        <td class="py-3 px-4 text-center font-mono text-xs border-r border-slate-200/70 ${isUnavailable ? 'text-slate-400' : 'text-slate-500'}">
+                            ${String(country.id).padStart(3, '0')}
+                        </td>
+                        <td class="py-3 px-4 border-r border-slate-200/70">
+                            <div class="flex items-center gap-2">
+                                <span class="text-lg leading-none ${isUnavailable ? 'grayscale opacity-50' : ''}">${country.flag}</span>
+                                <span class="font-mono text-xs font-semibold px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 ${isUnavailable ? 'text-slate-400' : 'text-slate-700'}">
+                                    ${country.code}
+                                </span>
+                            </div>
+                        </td>
+                        <td class="py-3 px-4 border-r border-slate-200/70 font-medium ${isUnavailable ? 'line-through decoration-slate-400 text-slate-400' : 'text-slate-900'}">
+                            ${country.name}
+                        </td>
+                        <td class="py-3 px-4 border-r border-slate-200/70 text-xs ${isUnavailable ? 'text-slate-400' : 'text-slate-600'}">
+                            ${country.continent}
+                        </td>
+                        <td class="py-3 px-4 border-r border-slate-200/70">
+                            ${statusBadge}
+                        </td>
+                        <td class="py-3 px-4 text-center">
+                            ${actionControl}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            tbody.innerHTML = rowsHtml;
+
+            // Reinicializa os ícones Lucide inseridos dinamicamente
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+        }
+
+        /**
+         * Exibe notificação flutuante (Toast)
+         */
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const isSuccess = type === 'success';
+            const bgClass = isSuccess ? 'bg-slate-900 border-slate-700 text-white' : 'bg-rose-600 border-rose-500 text-white';
+            const iconName = isSuccess ? 'check-circle' : 'alert-circle';
+            const iconColor = isSuccess ? 'text-emerald-400' : 'text-white';
+
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-medium transform translate-x-full opacity-0 transition-all duration-300 ${bgClass}`;
+            toast.innerHTML = `
+                <i data-lucide="${iconName}" class="w-5 h-5 flex-shrink-0 ${iconColor}"></i>
+                <span>${message}</span>
+            `;
+
+            container.appendChild(toast);
+            if (window.lucide) lucide.createIcons();
+
+            // Animação de entrada
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-x-full', 'opacity-0');
+            });
+
+            // Remove após 3.5 segundos
+            setTimeout(() => {
+                toast.classList.add('translate-x-full', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        /**
+         * Configuração de todos os ouvintes de eventos (Event Listeners)
+         */
+        function setupEventListeners() {
+            // Clique nas linhas da planilha (delegação de eventos)
+            tbody.addEventListener('click', (e) => {
+                const row = e.target.closest('.country-row');
+                if (!row) return;
+                const id = Number(row.dataset.id);
+                toggleCountrySelection(id);
+            });
+
+            // Pesquisa por texto
+            searchInput.addEventListener('input', (e) => {
+                state.searchQuery = e.target.value;
+                clearSearchBtn.classList.toggle('hidden', state.searchQuery.length === 0);
+                renderTable();
+            });
+
+            // Limpar campo de pesquisa
+            clearSearchBtn.addEventListener('click', () => {
+                state.searchQuery = '';
+                searchInput.value = '';
+                clearSearchBtn.classList.add('hidden');
+                searchInput.focus();
+                renderTable();
+            });
+
+            // Botão "Limpar filtros" no estado vazio
+            document.getElementById('btn-clear-filters').addEventListener('click', () => {
+                state.searchQuery = '';
+                state.statusFilter = 'all';
+                state.continentFilter = 'all';
+                searchInput.value = '';
+                continentFilterSelect.value = 'all';
+                clearSearchBtn.classList.add('hidden');
+                updateFilterButtonsUI();
+                renderTable();
+            });
+
+            // Filtro por continente
+            continentFilterSelect.addEventListener('change', (e) => {
+                state.continentFilter = e.target.value;
+                renderTable();
+            });
+
+            // Botões de filtro rápido ("Todos", "Disponíveis", "Indisponíveis")
+            filterBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.statusFilter = btn.dataset.filter;
+                    updateFilterButtonsUI();
+                    renderTable();
+                });
+            });
+
+            // Botões da barra flutuante de seleção
+            document.getElementById('btn-cancel-selection').addEventListener('click', () => {
+                state.selectedIds.clear();
+                updateCounters();
+                updateSelectionBar();
+                renderTable();
+            });
+
+            document.getElementById('btn-save-selection').addEventListener('click', confirmAndSaveSelection);
+
+            // Controles do Modal de Reset
+            document.getElementById('btn-open-reset').addEventListener('click', () => {
+                resetModal.classList.remove('hidden');
+                resetModal.classList.add('flex');
+            });
+
+            document.getElementById('btn-cancel-reset').addEventListener('click', () => {
+                resetModal.classList.add('hidden');
+                resetModal.classList.remove('flex');
+            });
+
+            resetModal.addEventListener('click', (e) => {
+                if (e.target === resetModal) {
+                    resetModal.classList.add('hidden');
+                    resetModal.classList.remove('flex');
+                }
+            });
+
+            document.getElementById('btn-confirm-reset').addEventListener('click', () => {
+                state.unavailableIds.clear();
+                state.selectedIds.clear();
+                saveStateToStorage();
+                updateCounters();
+                updateSelectionBar();
+                renderTable();
+
+                resetModal.classList.add('hidden');
+                resetModal.classList.remove('flex');
+                showToast('Planilha resetada! Todos os 200 países estão disponíveis novamente.', 'success');
+            });
+        }
+
+        /**
+         * Atualiza o visual ativo dos botões de filtro
+         */
+        function updateFilterButtonsUI() {
+            filterBtns.forEach(btn => {
+                const isActive = btn.dataset.filter === state.statusFilter;
+                if (isActive) {
+                    btn.classList.add('bg-white', 'text-indigo-600', 'shadow-2xs', 'font-semibold');
+                    btn.classList.remove('text-slate-600', 'font-medium');
+                } else {
+                    btn.classList.remove('bg-white', 'text-indigo-600', 'shadow-2xs', 'font-semibold');
+                    btn.classList.add('text-slate-600', 'font-medium');
+                }
+            });
+        }
+
+        // Inicialização do aplicativo
+        window.addEventListener('DOMContentLoaded', () => {
+            loadStateFromStorage();
+            updateCounters();
+            renderTable();
+            setupEventListeners();
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+        });
+    </script>
+</body>
+</html>
